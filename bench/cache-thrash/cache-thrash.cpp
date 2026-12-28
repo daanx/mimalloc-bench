@@ -67,16 +67,21 @@ extern "C" void * worker (void * arg)
     // Allocate the object.
     char * obj = new char[w1._objSize];
     //    printf ("obj = %p\n", obj);
-    // Write into it a bunch of times.
+    // Write into it a bunch of times.  The accesses must go through a volatile
+    // pointer: with plain stores the compiler sees an object that is written,
+    // read back and freed, forwards the values, deletes the stores (and, since
+    // C++14 allows eliding a matched new/delete pair, the allocation itself),
+    // and the benchmark never touches heap memory.
+    volatile char * vobj = obj;
     for (int j = 0; j < w1._repetitions; j++) {
       for (int k = 0; k < w1._objSize; k++) {
 #if 0
 	volatile double d = 1.0;
 	d = d * d + d * d;
 #else
-	obj[k] = (char) k;
-	volatile char ch = obj[k];
-	ch++;
+	vobj[k] = (char) k;
+	char ch = vobj[k];
+	vobj[k] = (char) (ch + 1);
 #endif
       }
     }
